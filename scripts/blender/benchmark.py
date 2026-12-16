@@ -20,7 +20,12 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def make_material(name: str, color: tuple[float, float, float, float], metallic: float = 0.0, roughness: float = 0.4):
+def make_material(
+    name: str,
+    color: tuple[float, float, float, float],
+    metallic: float = 0.0,
+    roughness: float = 0.4,
+):
     material = bpy.data.materials.new(name=name)
     material.diffuse_color = color
     material.use_nodes = True
@@ -42,7 +47,12 @@ def build_scene(project: dict, output_dir: Path) -> None:
     bpy.ops.object.delete(use_global=False)
 
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
+    available_engines = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys()
+    scene.render.engine = (
+        "BLENDER_EEVEE_NEXT"
+        if "BLENDER_EEVEE_NEXT" in available_engines
+        else "BLENDER_EEVEE"
+    )
     scene.render.resolution_x = width
     scene.render.resolution_y = height
     scene.render.resolution_percentage = 100
@@ -59,15 +69,21 @@ def build_scene(project: dict, output_dir: Path) -> None:
     scene.world.color = (0.025, 0.035, 0.06)
     scene.view_settings.view_transform = "AgX"
 
-    sphere_material = make_material("Deep Ocean Blue", (0.035, 0.24, 0.62, 1.0), metallic=0.35, roughness=0.22)
-    floor_material = make_material("Matte Slate", (0.045, 0.06, 0.09, 1.0), roughness=0.82)
+    sphere_material = make_material(
+        "Deep Ocean Blue", (0.035, 0.24, 0.62, 1.0), metallic=0.35, roughness=0.22
+    )
+    floor_material = make_material(
+        "Matte Slate", (0.045, 0.06, 0.09, 1.0), roughness=0.82
+    )
 
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -1))
     floor = bpy.context.object
     floor.name = "Ground"
     floor.data.materials.append(floor_material)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=1, location=(-2.2, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(
+        segments=96, ring_count=48, radius=1, location=(-2.2, 0, 0)
+    )
     sphere = bpy.context.object
     sphere.name = "Benchmark Sphere"
     sphere.data.materials.append(sphere_material)
@@ -79,7 +95,9 @@ def build_scene(project: dict, output_dir: Path) -> None:
     sphere.keyframe_insert(data_path="location", frame=1)
     sphere.keyframe_insert(data_path="rotation_euler", frame=1)
     sphere.location = (2.2, 0, 0)
-    sphere.rotation_euler = (0, 0, 2 * 3.141592653589793)
+    # The sphere travels 4.4 units with a radius of 1, so rotate around Y
+    # by 4.4 radians to match the direction and distance of the roll.
+    sphere.rotation_euler = (0, 4.4, 0)
     sphere.keyframe_insert(data_path="location", frame=frame_count)
     sphere.keyframe_insert(data_path="rotation_euler", frame=frame_count)
 
@@ -102,7 +120,9 @@ def build_scene(project: dict, output_dir: Path) -> None:
     key.data.energy = 1250
     key.data.shape = "DISK"
     key.data.size = 5
-    key.rotation_euler = (Vector((0, 0, 0)) - key.location).to_track_quat("-Z", "Y").to_euler()
+    key.rotation_euler = (
+        Vector((0, 0, 0)) - key.location
+    ).to_track_quat("-Z", "Y").to_euler()
 
     bpy.ops.object.light_add(type="AREA", location=(4, 1.5, 3))
     rim = bpy.context.object
@@ -110,10 +130,10 @@ def build_scene(project: dict, output_dir: Path) -> None:
     rim.data.energy = 900
     rim.data.color = (0.2, 0.45, 1.0)
     rim.data.size = 4
-    rim.rotation_euler = (Vector((0, 0, 0)) - rim.location).to_track_quat("-Z", "Y").to_euler()
+    rim.rotation_euler = (
+        Vector((0, 0, 0)) - rim.location
+    ).to_track_quat("-Z", "Y").to_euler()
 
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.filepath = str(output_dir / "frame_")
     scene.frame_set(1)
 
 
