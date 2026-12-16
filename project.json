@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "name": "CodeMotion First Benchmark",
+  "description": "Initial 10-second 3D animation benchmark.",
+  "render": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "duration_seconds": 10,
+    "format": "mp4",
+    "codec": "libx264",
+    "quality": "high"
+  },
+  "engine": {
+    "name": "blender",
+    "device": "cpu"
+  },
+  "scenes": []
+}
