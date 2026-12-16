@@ -1,0 +1,63 @@
+name: Blender Benchmark Render
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install free rendering tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+
+      - name: Render real Blender frames
+        run: |
+          mkdir -p renders/benchmark
+          blender --background --python scripts/blender/benchmark.py -- --project project.json --output renders/benchmark/frames
+
+      - name: Encode H.264 MP4
+        run: |
+          ffmpeg -y -framerate 24 -i renders/benchmark/frames/frame_%04d.png \
+            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+            -movflags +faststart renders/benchmark/codemotion-benchmark.mp4
+
+      - name: Verify rendered output
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+
+          path = "renders/benchmark/codemotion-benchmark.mp4"
+          result = subprocess.run(
+              ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
+               "-show_entries", "stream=width,height,r_frame_rate,nb_read_frames",
+               "-show_entries", "format=duration", "-of", "json", path],
+              check=True, capture_output=True, text=True,
+          )
+          data = json.loads(result.stdout)
+          stream = data["streams"][0]
+          frames = int(stream["nb_read_frames"])
+          assert stream["width"] == 1920, stream
+          assert stream["height"] == 1080, stream
+          assert stream["r_frame_rate"] == "24/1", stream
+          assert frames == 240, f"Expected 240 frames, got {frames}"
+          assert 9.9 <= float(data["format"]["duration"]) <= 10.1, data["format"]
+          print(f"Verified: {stream['width']}x{stream['height']}, 24 fps, {frames} frames")
+          PY
+
+      - name: Upload MP4 and source frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemotion-blender-benchmark-1080p
+          path: renders/benchmark/
+          if-no-files-found: error
+          retention-days: 7
