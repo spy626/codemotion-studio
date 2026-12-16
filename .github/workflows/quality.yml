@@ -5,10 +5,12 @@ on:
   pull_request:
     paths:
       - "src/**"
+      - "scripts/**"
       - "tests/**"
       - "project.json"
       - "pyproject.toml"
       - ".github/workflows/quality.yml"
+      - ".github/workflows/blender-benchmark.yml"
 
 permissions:
   contents: read
